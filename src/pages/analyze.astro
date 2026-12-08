@@ -102,7 +102,7 @@ const serializedMethods = JSON.stringify(methods).replace(/</g, '\\u003c');
       <section class="analyzer-card analyzer-review" aria-labelledby="review-heading">
         <div class="analyzer-section-heading">
           <span class="analyzer-step">04</span>
-          <div><h2 id="review-heading">檢查並開始</h2><p>分析逐項執行；完成後再呼叫一次產生綜整。</p></div>
+          <div><h2 id="review-heading">檢查並開始</h2><p>分析逐項執行；選擇兩種以上方法時，完成後會再呼叫一次產生整體理解與創作建議。只選一種方法時略過綜整。</p></div>
         </div>
         <dl class="review-summary">
           <div><dt>文本長度</dt><dd id="review-text-length">0 字元</dd></div>
@@ -110,7 +110,7 @@ const serializedMethods = JSON.stringify(methods).replace(/</g, '\\u003c');
           <div><dt>預計 API 呼叫</dt><dd id="review-call-count">—</dd></div>
           <div><dt>模型</dt><dd id="review-model">尚未設定</dd></div>
         </dl>
-        <p class="cost-note">API 費用由你選用的服務商與模型決定；每種方法各一次，另有一次綜整。重新嘗試可能再次計費。</p>
+        <p class="cost-note">API 費用由你選用的服務商與模型決定；每種方法各呼叫一次，選擇兩種以上時才會額外呼叫一次綜整。重新嘗試可能再次計費。</p>
         <label class="consent-row" for="send-consent">
           <input id="send-consent" type="checkbox" />
           <span>我確認要將上方文本傳送至我設定的 API 端點進行分析，且我有權傳送這份內容。</span>
