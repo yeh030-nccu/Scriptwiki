@@ -1,0 +1,158 @@
+---
+import { getCollection } from 'astro:content';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { pathTo } from '../lib/site.js';
+import '../styles/analyzer.css';
+
+const articles = (await getCollection('articles')).sort((a, b) => a.data.order - b.data.order);
+const methods = articles.map(({ data, body }) => ({
+  slug: data.slug,
+  title: data.title,
+  category: data.category,
+  summary: data.summary,
+  guide: body,
+}));
+const serializedMethods = JSON.stringify(methods).replace(/</g, '\\u003c');
+---
+<SiteLayout title="AI 劇本分析工作台" currentPage="analyze">
+  <div class="analyzer-page" data-base-url={import.meta.env.BASE_URL}>
+    <nav class="breadcrumbs" aria-label="麵包屑導覽">
+      <a href={pathTo('')}>首頁</a><span class="breadcrumb-separator" aria-hidden="true">/</span>
+      <span aria-current="page">AI 劇本分析</span>
+    </nav>
+
+    <header class="analyzer-hero">
+      <p class="eyebrow">劇本閱讀工具箱・AI 工作台</p>
+      <h1>用不同方法，<span>讀懂同一個故事。</span></h1>
+      <p>選擇 Wiki 中的分析框架，讓 AI 依序檢視你的文本，再把各個觀點整理成一份綜整。</p>
+    </header>
+
+    <aside class="analyzer-privacy" aria-label="資料與隱私說明">
+      <strong>你的 API 金鑰與文本由你掌控</strong>
+      <p>內容會由此瀏覽器直接傳送至你設定的 API 端點。本網站不代管金鑰，也不會把文本或結果存到本站；API 服務商如何處理資料，請依其政策為準。請只提交你有權傳送的文本，並確認端點可信且支援瀏覽器跨來源請求（CORS）。</p>
+    </aside>
+
+    <main class="analyzer-workspace" id="analyzer-app">
+      <section class="analyzer-card" aria-labelledby="api-heading">
+        <div class="analyzer-section-heading">
+          <span class="analyzer-step">01</span>
+          <div><h2 id="api-heading">連接你的 AI</h2><p>使用 OpenAI 相容的 Chat Completions API。</p></div>
+        </div>
+        <div class="analyzer-field-grid">
+          <label class="analyzer-field analyzer-field-wide" for="api-endpoint">
+            <span>Chat Completions API 端點</span>
+            <input id="api-endpoint" type="url" inputmode="url" autocomplete="url" value="https://api.openai.com/v1/chat/completions" placeholder="https://api.example.com/v1/chat/completions" required />
+            <small>請貼上完整端點網址。使用 HTTPS；本機測試可使用 localhost。</small>
+          </label>
+          <label class="analyzer-field" for="api-model">
+            <span>模型名稱</span>
+            <input id="api-model" type="text" autocomplete="off" placeholder="例如：gpt-4.1-mini" required />
+          </label>
+          <label class="analyzer-field" for="api-key">
+            <span>API 金鑰</span>
+            <span class="analyzer-secret-row">
+              <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="貼上你的 API 金鑰" required />
+              <button class="button button-secondary button-small" id="toggle-key" type="button" aria-pressed="false">顯示</button>
+            </span>
+            <small>只保留在目前頁面記憶體，不會寫入瀏覽器儲存空間。</small>
+          </label>
+        </div>
+        <div class="analyzer-inline-actions">
+          <button class="button button-secondary" id="test-api" type="button">測試連線</button>
+          <p class="analyzer-status" id="api-test-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="analyzer-card" aria-labelledby="text-heading">
+        <div class="analyzer-section-heading">
+          <span class="analyzer-step">02</span>
+          <div><h2 id="text-heading">提供要分析的文本</h2><p>支援直接貼上，以及 .txt／.md 檔案；上限 25,000 字元（含空白與換行）。</p></div>
+        </div>
+        <div class="analyzer-upload-row">
+          <label class="button button-secondary upload-button" for="text-file">選擇 .txt／.md 檔案</label>
+          <input id="text-file" class="visually-hidden" type="file" accept=".txt,.md,text/plain,text/markdown" />
+          <span id="file-name" class="file-name">尚未選擇檔案</span>
+        </div>
+        <label class="analyzer-field" for="source-text">
+          <span class="visually-hidden">劇本或故事文本</span>
+          <textarea id="source-text" rows="12" maxlength="100000" placeholder="在此貼上劇本、故事大綱或其他想分析的文本……" spellcheck="false"></textarea>
+        </label>
+        <div class="text-meter-row">
+          <p id="text-limit-message" class="field-message" role="status" aria-live="polite">可輸入最多 25,000 字元。</p>
+          <p class="character-meter"><strong id="character-count">0</strong> / 25,000 字元</p>
+        </div>
+      </section>
+
+      <section class="analyzer-card" aria-labelledby="methods-heading">
+        <div class="analyzer-section-heading">
+          <span class="analyzer-step">03</span>
+          <div><h2 id="methods-heading">選擇分析方法</h2><p>可跨分類搭配；每一種方法會各自呼叫一次 API。</p></div>
+        </div>
+        <div class="method-toolbar">
+          <p id="selected-count" class="selected-count">已選 0 種方法</p>
+          <div class="method-toolbar-actions">
+            <button class="text-button" id="select-all" type="button">全選</button>
+            <span aria-hidden="true">/</span>
+            <button class="text-button" id="clear-selection" type="button">清除</button>
+          </div>
+        </div>
+        <div id="method-groups" class="method-groups"></div>
+      </section>
+
+      <section class="analyzer-card analyzer-review" aria-labelledby="review-heading">
+        <div class="analyzer-section-heading">
+          <span class="analyzer-step">04</span>
+          <div><h2 id="review-heading">檢查並開始</h2><p>分析逐項執行；完成後再呼叫一次產生綜整。</p></div>
+        </div>
+        <dl class="review-summary">
+          <div><dt>文本長度</dt><dd id="review-text-length">0 字元</dd></div>
+          <div><dt>分析方法</dt><dd id="review-method-count">尚未選擇</dd></div>
+          <div><dt>預計 API 呼叫</dt><dd id="review-call-count">—</dd></div>
+          <div><dt>模型</dt><dd id="review-model">尚未設定</dd></div>
+        </dl>
+        <p class="cost-note">API 費用由你選用的服務商與模型決定；每種方法各一次，另有一次綜整。重新嘗試可能再次計費。</p>
+        <label class="consent-row" for="send-consent">
+          <input id="send-consent" type="checkbox" />
+          <span>我確認要將上方文本傳送至我設定的 API 端點進行分析，且我有權傳送這份內容。</span>
+        </label>
+        <div class="analyzer-primary-actions">
+          <button class="button button-primary" id="start-analysis" type="button">開始分析</button>
+          <button class="button button-danger" id="cancel-analysis" type="button" hidden>停止分析</button>
+          <button class="button button-secondary" id="reset-session" type="button" hidden>清除結果並重新開始</button>
+        </div>
+        <p id="analysis-status" class="analysis-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="analyzer-card progress-card" id="progress-section" aria-labelledby="progress-heading" hidden>
+        <div class="analyzer-section-heading">
+          <span class="analyzer-step">05</span>
+          <div><h2 id="progress-heading">分析進度</h2><p>已完成的項目會保留；重試只會重新呼叫失敗項目。</p></div>
+        </div>
+        <ol id="progress-list" class="progress-list"></ol>
+        <div class="progress-actions">
+          <button class="button button-secondary" id="retry-failed" type="button" hidden>重試失敗項目</button>
+          <button class="button button-secondary" id="retry-summary" type="button" hidden>重試綜整</button>
+          <button class="button button-secondary" id="partial-summary" type="button" hidden>以已完成項目產生部分綜整</button>
+        </div>
+        <div id="failure-message" class="failure-message" role="alert" hidden></div>
+      </section>
+
+      <section class="analyzer-card results-card" id="results-section" aria-labelledby="results-heading" hidden>
+        <div class="results-heading-row">
+          <div class="analyzer-section-heading">
+            <span class="analyzer-step">06</span>
+            <div><h2 id="results-heading">分析結果</h2><p id="results-description">各方法的分析與綜整。</p></div>
+          </div>
+          <button class="button button-primary" id="download-markdown" type="button">下載 Markdown</button>
+        </div>
+        <div id="result-panels" class="result-panels"></div>
+      </section>
+
+      <noscript><p class="noscript-note">此分析工作台需要啟用 JavaScript 才能呼叫你設定的 API。</p></noscript>
+    </main>
+  </div>
+  <script type="application/json" id="analysis-methods" set:html={serializedMethods}></script>
+  <script>
+    import '../scripts/analyzer.js';
+  </script>
+</SiteLayout>

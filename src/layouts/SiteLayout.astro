@@ -3,7 +3,7 @@ import '../styles/global.css';
 import { categories, siteName } from '../data/categories.js';
 import { pathTo } from '../lib/site.js';
 
-const { title = siteName, currentCategory = null } = Astro.props;
+const { title = siteName, currentCategory = null, currentPage = null } = Astro.props;
 const pageTitle = title === siteName ? siteName : `${title}｜${siteName}`;
 ---
 <!doctype html>
@@ -41,6 +41,14 @@ const pageTitle = title === siteName ? siteName : `${title}｜${siteName}`;
             <span class="nav-glyph" aria-hidden="true">⌂</span>
             <span>首頁</span>
           </a>
+          <a
+            class:list={['nav-link', 'nav-analysis', { 'is-current': currentPage === 'analyze' }]}
+            href={pathTo('analyze/')}
+            aria-current={currentPage === 'analyze' ? 'page' : undefined}
+          >
+            <span class="nav-glyph" aria-hidden="true">✦</span>
+            <span>AI 劇本分析</span>
+          </a>
           <p class="nav-caption nav-caption-spaced">分析分類</p>
           {categories.map((category, index) => (
             <a
@@ -77,6 +85,13 @@ const pageTitle = title === siteName ? siteName : `${title}｜${siteName}`;
           <span class="mobile-current">{currentCategory ? categories.find((item) => item.slug === currentCategory)?.title : '知識索引'}</span>
         </header>
         <nav class="mobile-nav" aria-label="分析分類">
+          <a
+            class:list={['mobile-nav-link', 'mobile-nav-analysis', { 'is-current': currentPage === 'analyze' }]}
+            href={pathTo('analyze/')}
+            aria-current={currentPage === 'analyze' ? 'page' : undefined}
+          >
+            <span aria-hidden="true">✦</span>AI 分析
+          </a>
           {categories.map((category, index) => (
             <a
               class:list={['mobile-nav-link', { 'is-current': currentCategory === category.slug }]}
