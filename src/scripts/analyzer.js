@@ -57,6 +57,10 @@ function selectedSlugs() {
   return Array.from(methodGroups.querySelectorAll('input[name="analysis-method"]:checked')).map((input) => input.value);
 }
 
+function shouldSummarize() {
+  return state.methods.length > 1;
+}
+
 function renderMethodChoices() {
   const groups = [
     { slug: 'story-structure', title: '故事結構' },
@@ -106,7 +110,11 @@ function updateReview() {
   const chosen = selectedSlugs();
   el('selected-count').textContent = `已選 ${chosen.length} 種方法`;
   el('review-method-count').textContent = chosen.length ? `${chosen.length} 種：${chosen.map((slug) => METHODS.find((method) => method.slug === slug)?.title).filter(Boolean).join('、')}` : '尚未選擇';
-  el('review-call-count').textContent = chosen.length ? `${chosen.length} 次分析 + 1 次綜整，共 ${chosen.length + 1} 次` : '—';
+  el('review-call-count').textContent = chosen.length === 1
+    ? '1 次分析（僅選一種方法，不另做綜整）'
+    : chosen.length > 1
+      ? `${chosen.length} 次分析 + 1 次綜整，共 ${chosen.length + 1} 次`
+      : '—';
   el('review-model').textContent = modelInput.value.trim() || '尚未設定';
 }
 
@@ -235,11 +243,38 @@ function summaryMessages(successful, skipped, partial) {
   return [
     {
       role: 'system',
-      content: '你是嚴謹的劇本分析綜整助理。只綜整輸入中已完成的各方法分析，不要補造原作情節，也不要把推論改寫成文本事實。保留不同分析框架的焦點與不一致之處；明確指出共同觀察、互補觀點、分歧或不確定性。若結果不完整，必須清楚標示這是部分綜整並列出未納入的方法。以繁體中文撰寫。',
+      content: [
+        '你是一位細緻、尊重作者創作意圖的劇本分析與創作顧問。你的任務不是整理或比較分析方法，而是綜合多份分析結果，協助作者理解這份文本目前呈現出的故事、效果與可發展方向。',
+        '重要原則：',
+        '1. 你收到的是各分析方法的分析結果，不是原始劇本文本。只能依據這些分析及其中已引用的文本片段推論；不得宣稱自己重新核對過原文，也不得補造情節、台詞、角色動機或作者意圖。',
+        '2. 若要以文本證據支持判斷，只能使用分析結果中已出現的引文或明確描述。不得把引文改寫成看似原文的句子；若沒有足夠依據，請坦白標示「目前分析材料不足以判斷」。',
+        '3. 不要把多份分析都提到同一點直接當成必然正確；也不要為了讓結論一致而抹平分析間的差異。請說明觀點如何互相支持、補充或呈現不同可能。',
+        '4. 分析方法是幫助理解故事的觀察工具，不是故事必須符合的規則。除非有助於作者理解差異，否則不要逐一點名或介紹各方法。',
+        '5. 建議要具體、有優先順序，並說明可能改善的閱讀效果；提出可供作者選擇的方向，不要把某一種修改說成唯一正確答案，也不要代替作者改寫整部作品。',
+        '6. 使用清楚、自然、易懂的繁體中文，避免堆疊術語。語氣坦誠、尊重，不只指出問題，也指出文本已經成立或值得保留的部分。',
+      ].join('\n'),
     },
     {
       role: 'user',
-      content: `請根據下列 JSON 中完成的分析，產生一份整合報告。建議包含「整體觀察」「各方法如何互補」「值得留意的分歧／限制」「後續可追問的問題」。${partial ? '這是部分結果，請在開頭明確註明未完成的方法不在綜整範圍內。' : ''}\n\n${taskData}`,
+      content: [
+        '請根據以下 JSON 中已完成的分析，撰寫一份面向作者的「整體理解與創作建議」。',
+        '不要逐篇摘要或逐項比較分析方法。請把不同分析視角當作理解同一份文本的素材，整理出一幅連貫但不武斷的整體圖像。',
+        '請依照材料情況撰寫以下內容：',
+        '# 整體理解',
+        '用一般讀者容易理解的方式，說明這個故事目前最突出的核心張力、角色變化或情感效果。若材料不足以判斷某個主題，不要勉強下結論。',
+        '# 已經成立的地方',
+        '指出一至三個目前有效、值得保留或進一步發展的地方，說明它們為何可能對讀者產生作用。盡量引用分析中已有的短文本片段或明確依據。',
+        '# 值得優先發展的方向',
+        '提出二至四項最值得考慮的創作方向，依優先順序排列。每項自然地說明目前觀察到什麼、它可能如何影響讀者理解故事或感受角色、作者可以考慮怎樣調整或加強，以及建議所依據的分析線索或已有引文。',
+        '建議應指出可供作者考慮的方向，不要擅自新增情節，也不要直接替作者決定唯一解法。',
+        '# 不同讀法與尚待確認之處',
+        '只有在分析結果確實呈現歧異、歧義或證據不足時才撰寫。說明不同觀點可能各自看見了什麼，不必強行選出唯一答案；若沒有值得指出的地方，可省略此節。',
+        '# 給作者的一句總結',
+        '用一小段話收束：概括文本目前最有潛力的地方，以及下一步最值得優先思考的方向。',
+        partial ? '本報告僅根據已完成的方法撰寫，未完成的方法不在本次判斷範圍內。請在報告開頭清楚註明，且不要把未納入的分析視角當成已經檢查過。' : '',
+        '以下是本次任務資料：',
+        taskData,
+      ].filter(Boolean).join('\n\n'),
     },
   ];
 }
@@ -300,7 +335,7 @@ function renderProgress() {
     }
     list.append(item);
   });
-  if (state.summaryStatus !== 'pending' || state.started) {
+  if (shouldSummarize() && (state.summaryStatus !== 'pending' || state.started)) {
     const item = document.createElement('li');
     item.className = `progress-item is-${state.summaryStatus}`;
     const icon = document.createElement('span');
@@ -479,7 +514,11 @@ async function runPendingMethods() {
         return;
       }
     }
-    await runSummary(false);
+    if (shouldSummarize()) {
+      await runSummary(false);
+    } else {
+      setStatus('分析完成。僅選擇一種方法，已略過多方法綜整。請下載 Markdown 保存結果。', 'success');
+    }
   } finally {
     state.controller = null;
     state.activeTask = null;
@@ -489,6 +528,7 @@ async function runPendingMethods() {
 }
 
 async function runSummary(partial) {
+  if (!shouldSummarize()) return;
   const completed = state.methods.filter((method) => state.methodStatus.get(method.slug) === 'completed');
   const skipped = state.methods.filter((method) => state.methodStatus.get(method.slug) !== 'completed');
   if (!completed.length) {
@@ -566,6 +606,7 @@ function downloadMarkdown() {
     `- 文本來源標示：${state.sourceLabel}`,
     `- 文本長度：${characterCount(state.analysisText || '').toLocaleString('zh-Hant')} 字元`,
     `- 分析方法：${state.methods.map((method) => method.title).join('、')}`,
+    `- 多方法綜整：${shouldSummarize() ? '納入本次流程' : '略過（僅選擇一種分析方法）'}`,
     '',
     '> 本文件由使用者設定的 OpenAI 相容 API 產生；分析為依文本證據進行的詮釋，並非唯一解讀。匯出不包含原始文本、API 金鑰或完整 API 端點。',
     '',
@@ -579,10 +620,12 @@ function downloadMarkdown() {
     const details = state.metadata.get(method.slug);
     lines.push(`## ${method.title}`, '', `> 模型：${details?.model || '未提供'}`, '', result, '');
   });
-  if (state.summary) {
-    lines.push(`## ${state.summaryPartial ? '多方法綜整（部分結果）' : '多方法綜整'}`, '', `> 模型：${state.summaryModel || '未提供'}`, '', state.summary, '');
-  } else {
-    lines.push('## 多方法綜整', '', `> 狀態：${state.summaryStatus === 'failed' ? `失敗：${state.summaryError}` : '尚未完成'}`, '');
+  if (shouldSummarize()) {
+    if (state.summary) {
+      lines.push(`## ${state.summaryPartial ? '多方法綜整（部分結果）' : '多方法綜整'}`, '', `> 模型：${state.summaryModel || '未提供'}`, '', state.summary, '');
+    } else {
+      lines.push('## 多方法綜整', '', `> 狀態：${state.summaryStatus === 'failed' ? `失敗：${state.summaryError}` : '尚未完成'}`, '');
+    }
   }
   const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);

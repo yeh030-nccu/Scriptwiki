@@ -21,7 +21,7 @@ pnpm build
 
 ## AI 劇本分析工作台
 
-網站的 `/analyze/` 頁面可使用者自備的 OpenAI 相容 Chat Completions API，依序使用 Wiki 既有的六種分析方法檢視文本，再產生綜整。支援貼上或上傳 `.txt`／`.md`，最多 25,000 字元；完成結果可匯出為 Markdown。
+網站的 `/analyze/` 頁面可呼叫使用者自備的 OpenAI 相容 Chat Completions API，依序使用 Wiki 既有的六種分析方法檢視文本。選擇兩種以上方法時，會再產生面向作者的整體理解與創作建議；只選一種方法則略過綜整。支援貼上或上傳 `.txt`／`.md`，最多 25,000 字元；完成結果可匯出為 Markdown。
 
 API 金鑰、文本與結果只在目前瀏覽器頁面處理，不會存入本站或瀏覽器儲存空間。文本與提示會直接傳送至使用者指定的 API 服務商；服務商可能依其政策處理資料。端點須支援 OpenAI 相容 Chat Completions 格式，且允許瀏覽器 CORS。使用者須自行確認端點、模型、金鑰與服務商資料政策。
 
@@ -57,7 +57,7 @@ summary: 一句話摘要。
 - `src/layouts/SiteLayout.astro`：全站導覽與共用頁面框架。
 - `src/pages/`：首頁、分類頁及文章頁。
 - `src/pages/analyze.astro`：AI 劇本分析工作台頁面。
-- `src/scripts/analyzer.js`：瀏覽器端 API 連線、逐項分析、進度恢復與 Markdown 匯出。
+- `src/scripts/analyzer.js`：瀏覽器端 API 連線、逐項分析、失敗後保留已完成進度、重試與 Markdown 匯出。
 - `src/styles/analyzer.css`：分析工作台版面與互動狀態樣式。
 - `src/styles/global.css`：排版、色彩與響應式樣式。
 - `public/manus-routes.json`：頁面路由清單。
