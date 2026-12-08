@@ -89,7 +89,7 @@ function renderMethodChoices() {
       const summary = document.createElement('span');
       summary.textContent = method.summary;
       const articleLink = document.createElement('a');
-      const baseUrl = app.dataset.baseUrl || '/';
+      const baseUrl = document.querySelector('.analyzer-page')?.dataset.baseUrl || '/';
       articleLink.href = `${baseUrl}articles/${method.slug}/`;
       articleLink.textContent = '查看方法介紹 →';
       articleLink.className = 'method-guide-link';
