@@ -51,6 +51,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .nav-link { min-height: 2.6rem; display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.65rem; border-radius: 0.35rem; color: var(--ink-soft); font-size: 0.88rem; transition: background-color 140ms ease, color 140ms ease; }
 .nav-link:hover { background: rgba(255,255,255,.6); color: var(--ink); }
 .nav-home { font-weight: 600; }
+.nav-analysis { margin-top: 0.15rem; }
 .nav-glyph { width: 1.1rem; color: var(--accent); font-family: var(--serif); font-size: 1.2rem; text-align: center; }
 .nav-category { position: relative; }
 .nav-index { width: 1.1rem; color: var(--muted); font-family: Georgia, serif; font-size: 0.72rem; }
@@ -173,8 +174,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .mobile-nav::-webkit-scrollbar { display: none; }
   .mobile-nav-link { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.48rem 0.65rem; border: 1px solid transparent; color: var(--ink-soft); font-size: 0.76rem; }
   .mobile-nav-link span { color: var(--muted); font-family: Georgia, serif; font-size: 0.65rem; }
-  .mobile-nav-link.is-current { border-color: #e3cfc2; color: var(--accent-dark); background: var(--accent-pale); font-weight: 700; }
-  .main-content { padding: 2rem 1.2rem 3.3rem; }
+.mobile-nav-link.is-current { border-color: #e3cfc2; color: var(--accent-dark); background: var(--accent-pale); font-weight: 700; }
+.mobile-nav-analysis { border-color: var(--line); background: rgba(255,255,255,.45); }
+.main-content { padding: 2rem 1.2rem 3.3rem; }
   .hero { padding-top: 0.25rem; padding-bottom: 2rem; }
   .hero h1 { font-size: clamp(2rem, 10vw, 3rem); }
   .hero-copy { margin-top: 1rem; font-size: 0.96rem; line-height: 1.9; }
